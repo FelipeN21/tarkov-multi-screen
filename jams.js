@@ -63,12 +63,20 @@ $('#jamForm').addEventListener('submit', (e) => {
   status('Sua Jam está na lista para todos da sala.', 'ok');
 });
 
-// Lembra se a seção estava aberta ou fechada.
-try {
-  if (localStorage.getItem('tela:jamsOpen') === '0') $('#jams').open = false;
-} catch {}
-$('#jams').addEventListener('toggle', () => {
-  try { localStorage.setItem('tela:jamsOpen', $('#jams').open ? '1' : '0'); } catch {}
+// Botão do Spotify na barra: abre e fecha a aba das Jams (fecha ao clicar fora ou com Esc).
+function setJamsOpen(open) {
+  $('#jams').hidden = !open;
+  $('#jamsBtn').setAttribute('aria-expanded', String(open));
+}
+$('#jamsBtn').addEventListener('click', () => setJamsOpen($('#jams').hidden));
+document.addEventListener('pointerdown', (e) => {
+  if (!$('#jams').hidden && !e.target.closest('.pop')) setJamsOpen(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('#jams').hidden) {
+    setJamsOpen(false);
+    $('#jamsBtn').focus();
+  }
 });
 
 export function renderJams() {

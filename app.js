@@ -10,7 +10,7 @@ import { cleanText } from './sanitize.js';
 
 const APP_ID = 'tela-compartilhar-tela-v1';
 // Aparece no rodapé, nos ajustes e no "Sobre": ajuda a saber se o navegador está com a versão nova.
-export const APP_VERSION = '2026.10.23.3';
+export const APP_VERSION = '2026.10.31.2';
 
 // STUN descobre o IP público. Se algum amigo não conseguir conectar (4G, rede de faculdade…),
 // adicione um servidor TURN aqui, por exemplo:
@@ -1097,9 +1097,61 @@ function renderPeople() {
     li.append(avatar, who, retry);
     ul.append(li);
   }
+  renderRoster(unreachable.size);
   renderJams();
   renderWishlist(); // os nomes nas listas dos outros vêm daqui
 }
+
+// Indicador compacto na barra (estilo Discord): até 3 bolinhas e "+N" para o resto. Quem está
+// transmitindo vem primeiro e ganha um anel vermelho. Clique abre a lista completa embaixo.
+const ROSTER_MAX = 3;
+function renderRoster(unreachableCount) {
+  const list = [...people].sort(([a, pa], [b, pb]) => (pb.sharing - pa.sharing) || ((a === myId) - (b === myId)));
+  const shown = list.length > ROSTER_MAX ? list.slice(0, ROSTER_MAX) : list;
+  const box = $('#rosterAvatars');
+  box.replaceChildren();
+  for (const [id, p] of shown) {
+    const a = document.createElement('span');
+    a.className = 'avatar' + (p.sharing ? ' sharing' : '');
+    a.textContent = (Array.from(p.name.trim())[0] || '?').toUpperCase();
+    a.style.background = avatarColor(p.name);
+    if (id === myId) a.classList.add('me');
+    box.append(a);
+  }
+  if (list.length > ROSTER_MAX) {
+    const more = document.createElement('span');
+    more.className = 'avatar more';
+    more.textContent = '+' + (list.length - ROSTER_MAX);
+    box.append(more);
+  }
+  if (unreachableCount) {
+    const warn = document.createElement('span');
+    warn.className = 'roster-warn';
+    warn.textContent = '!';
+    box.append(warn);
+  }
+  const n = people.size;
+  const label = `${n} ${n === 1 ? 'pessoa' : 'pessoas'} na sala` + (unreachableCount ? ` · ${unreachableCount} sem conexão com você` : '');
+  $('#rosterBtn').title = label;
+  $('#rosterBtn').setAttribute('aria-label', label);
+  $('#rosterTitle').textContent = `Na sala · ${n}`;
+}
+
+function setRosterOpen(open) {
+  $('#rosterPanel').hidden = !open;
+  $('#rosterBtn').setAttribute('aria-expanded', String(open));
+}
+$('#rosterBtn').addEventListener('click', () => setRosterOpen($('#rosterPanel').hidden));
+// Fecha ao clicar fora ou apertar Esc.
+document.addEventListener('pointerdown', (e) => {
+  if (!$('#rosterPanel').hidden && !e.target.closest('.roster')) setRosterOpen(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('#rosterPanel').hidden) {
+    setRosterOpen(false);
+    $('#rosterBtn').focus();
+  }
+});
 // Os rosters mudam com o tempo (gente saindo): redesenha de tempos em tempos.
 setInterval(() => room && renderPeople(), 10000);
 

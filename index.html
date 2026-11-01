@@ -59,6 +59,32 @@
       <span id="noPassword" class="warn" title="Quem souber o nome da sala entra e vê sua tela. Para usar senha, recarregue a página e preencha o campo Senha." hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'/><path d='M12 9v4M12 17h.01'/></svg> Sem senha</span>
       <button id="copy" type="button" class="ghost icon-btn" title="Copiar o link da sala" aria-label="Copiar o link da sala"></button>
       <button id="leave" type="button" class="ghost icon-btn" title="Sair da sala e voltar para a tela inicial" aria-label="Sair da sala"></button>
+      <div class="roster">
+        <button id="rosterBtn" type="button" class="roster-btn" aria-expanded="false" aria-controls="rosterPanel" title="Quem está na sala">
+          <span id="rosterAvatars" class="roster-avatars"></span>
+        </button>
+        <div id="rosterPanel" class="roster-panel" role="dialog" aria-label="Quem está na sala" hidden>
+          <h2 id="rosterTitle">Na sala</h2>
+          <ul id="people"></ul>
+        </div>
+      </div>
+      <div class="pop">
+        <button id="jamsBtn" type="button" class="jams-btn" aria-expanded="false" aria-controls="jams" title="Spotify Jams: ouvir junto com o squad" aria-label="Spotify Jams"><svg class="spotify-logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1ed760"/><path d="M6.6 9.4c3.7-1.1 7.9-.8 11 1M7.2 12.6c3-.9 6.4-.6 9 .9M7.7 15.6c2.4-.6 4.9-.4 6.9.8" fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round"/></svg><span id="jamCount" class="jam-count"></span></button>
+        <div id="jams" class="roster-panel jams-panel" role="dialog" aria-label="Spotify Jams" hidden>
+          <h2>Spotify Jams</h2>
+          <ul id="jamList" class="jam-list"></ul>
+          <form id="jamForm" class="jam-form">
+            <input id="jamInput" maxlength="300" placeholder="Link da sua Jam" autocomplete="off" spellcheck="false" aria-label="Link da sua Jam do Spotify">
+            <button type="submit" class="primary">Salvar</button>
+          </form>
+          <p id="jamStatus" class="jam-status">No Spotify, inicie uma Jam e use <strong>Compartilhar</strong> para copiar o link.</p>
+          <!-- O Spotify não tem link que já crie uma Jam: ela é iniciada dentro do app. -->
+          <p class="jam-foot">
+            <a href="spotify:" title="Abre o app do Spotify instalado no computador">Abrir o Spotify</a> ·
+            <a href="https://support.spotify.com/br-pt/article/jam/" target="_blank" rel="noopener noreferrer" title="Passo a passo oficial do Spotify">Como criar uma Jam</a>
+          </p>
+        </div>
+      </div>
       <div class="spacer"></div>
       <nav class="toolgroup" aria-label="Ferramentas do Escape from Tarkov">
         <button id="toolsToggle" type="button" class="toolgroup-label" aria-expanded="true" aria-controls="toolsItems" title="Mostrar/ocultar as ferramentas do Tarkov">Tarkov</button>
@@ -273,24 +299,6 @@
     </div>
 
     <div class="layout">
-      <aside>
-        <h2>Na sala</h2>
-        <ul id="people"></ul>
-        <details id="jams" class="jams" open>
-          <summary><span>Spotify Jams</span><span id="jamCount" class="jam-count"></span></summary>
-          <ul id="jamList" class="jam-list"></ul>
-          <form id="jamForm" class="jam-form">
-            <input id="jamInput" maxlength="300" placeholder="Link da sua Jam" autocomplete="off" spellcheck="false" aria-label="Link da sua Jam do Spotify">
-            <button type="submit" class="primary">Salvar</button>
-          </form>
-          <p id="jamStatus" class="jam-status">No Spotify, inicie uma Jam e use <strong>Compartilhar</strong> para copiar o link.</p>
-          <!-- O Spotify não tem link que já crie uma Jam: ela é iniciada dentro do app. -->
-          <p class="jam-foot">
-            <a href="spotify:" title="Abre o app do Spotify instalado no computador">Abrir o Spotify</a> ·
-            <a href="https://support.spotify.com/br-pt/article/jam/" target="_blank" rel="noopener noreferrer" title="Passo a passo oficial do Spotify">Como criar uma Jam</a>
-          </p>
-        </details>
-      </aside>
       <section id="grid">
         <p id="empty">Ninguém está compartilhando ainda.<span>Quando alguém compartilhar, a tela aparece aqui.</span></p>
       </section>

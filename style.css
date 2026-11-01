@@ -326,6 +326,44 @@ body:has(#app:not([hidden])) .join-footer { display: none; }
 .bar button.toolgroup-label { gap: 4px; height: 30px; padding: 0 8px 0 10px; border-radius: 9px; background: none; }
 .bar button.toolgroup-label:hover { background: var(--fill); }
 .bar button.toolgroup-label::before { content: none; }
+
+/* Quem está na sala: bolinhas na barra; clique abre a lista embaixo. */
+.roster { position: relative; }
+.bar button.roster-btn { display: flex; align-items: center; height: 34px; padding: 0 6px 0 4px; border-radius: 999px; background: transparent; }
+.bar button.roster-btn::before, .roster-panel button::before { content: none !important; }
+.bar button.roster-btn:hover, .bar button.roster-btn[aria-expanded="true"] { background: var(--fill); }
+.roster-avatars { display: flex; align-items: center; }
+.roster-avatars .avatar { width: 26px; height: 26px; font-size: 11.5px; box-shadow: 0 0 0 2px var(--surface); }
+.roster-avatars .avatar + .avatar { margin-left: -7px; }
+.roster-avatars .avatar.sharing { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--danger); }
+.roster-avatars .avatar.more { background: var(--seg-on); color: var(--text); font-size: 10.5px; font-weight: 700; letter-spacing: -.02em; }
+.roster-warn { display: grid; place-items: center; width: 16px; height: 16px; margin-left: 4px; border-radius: 50%; background: var(--warn); color: #000; font-size: 11px; font-weight: 800; }
+.roster-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 280px;
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  padding: 10px;
+  background: var(--material-strong);
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px var(--line-2), var(--shadow);
+  animation: pop .18s cubic-bezier(.2, .8, .2, 1);
+  transform-origin: top left;
+}
+.roster-panel h2 { margin: 2px 0 6px; padding: 0 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
+/* Spotify Jams: logo na barra, aba embaixo. */
+.pop { position: relative; }
+.bar button.jams-btn { position: relative; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; background: transparent; }
+.bar button.jams-btn::before { content: none; }
+.bar button.jams-btn:hover, .bar button.jams-btn[aria-expanded="true"] { background: var(--fill); }
+.spotify-logo { width: 20px; height: 20px; display: block; }
+.jams-btn .jam-count:not(:empty) { position: absolute; top: -1px; right: -3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: #1ed760; color: #000; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
+.jams-panel { width: 300px; padding: 12px; }
+.jams-panel .jam-form button { display: inline-flex; align-items: center; }
+.jams-panel .jam-btn { display: grid; }
 /* Aberto: branco aceso e brilhante. Recolhido: cinza apagado. (No tema claro, o "aceso" é preto.) */
 .bar button.toolgroup-label { color: #fff; text-shadow: 0 0 6px rgba(255, 255, 255, .75), 0 0 14px rgba(255, 255, 255, .35); transition: color .2s, text-shadow .2s, opacity .2s; }
 :root[data-theme="light"] .bar button.toolgroup-label { color: #1d1d1f; text-shadow: none; }
@@ -398,20 +436,11 @@ body:has(#app:not([hidden])) .join-footer { display: none; }
 /* ---------- Conteúdo ---------- */
 .layout {
   display: grid;
-  grid-template-columns: 230px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   padding: 20px;
   align-items: start;
 }
-aside {
-  position: sticky;
-  top: 80px;
-  background: var(--surface);
-  border-radius: 16px;
-  box-shadow: inset 0 0 0 1px var(--line);
-  padding: 12px;
-}
-aside h2 { margin: 2px 0 8px; padding: 0 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
 #people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 #people li {
   display: flex;
@@ -459,25 +488,7 @@ aside h2 { margin: 2px 0 8px; padding: 0 8px; font-size: 12px; font-weight: 600;
 #people button.live.off:hover { background: var(--fill-hover); color: var(--text); }
 .tile[hidden] { display: none; }
 
-/* Spotify Jams (seção expansível na lateral) */
-.jams { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
-.jams summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 2px 8px 8px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
-  user-select: none;
-}
-.jams summary::-webkit-details-marker { display: none; }
-.jams summary::after { content: "›"; margin-left: auto; font-size: 15px; transition: transform .2s; }
-.jams[open] summary::after { transform: rotate(90deg); }
-.jam-count:not(:empty) { padding: 0 6px; border-radius: 999px; background: rgba(30, 215, 96, .18); color: #1ed760; font-size: 11px; }
-:root[data-theme="light"] .jam-count:not(:empty) { color: #148a3e; }
+/* Spotify Jams (aba que abre pelo logo na barra) */
 .jam-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .jam { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 8px; border-radius: 10px; background: var(--fill); }
 .jam-icon { display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: #1ed760; color: #000; }
@@ -687,7 +698,6 @@ body:has(#app:not([hidden])) #banner { top: 66px; }
   .settings { position: static; }
   .settings-panel { position: fixed; left: 16px; right: 16px; top: auto; width: auto; margin-top: 8px; }
   .layout { grid-template-columns: 1fr; padding: 16px; }
-  aside { position: static; }
   .card { margin: 6vh 16px 24px; padding: 28px 24px 24px; }
 }
 
@@ -1005,7 +1015,12 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, .45); -webkit-backdrop-filter
 .diag-actions { display: flex; gap: 8px; margin-top: 16px; }
 .diag-join { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
 .diag-bar { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.94 0M12 20h.01'/></svg>"); }
-@media (max-width: 1760px) { .diag-bar .lbl { display: none; } }
+@media (max-width: 1760px) {
+  .diag-bar .lbl { display: none; }
+  /* Telas menores: "Abrir PiP" e "Sem senha" viram só ícone (o texto continua no title/leitor de tela). */
+  #pip { font-size: 0; gap: 0; padding-inline: 9px; }
+  #noPassword { font-size: 0; gap: 0; padding: 6px; }
+}
 
 dialog.palette { width: min(620px, calc(100% - 32px)); margin-top: 12vh; padding: 0; overflow: hidden; }
 .palette-input { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
