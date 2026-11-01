@@ -359,7 +359,8 @@ body:has(#app:not([hidden])) .join-footer { display: none; }
 .bar button.jams-btn { position: relative; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; background: transparent; }
 .bar button.jams-btn::before { content: none; }
 .bar button.jams-btn:hover, .bar button.jams-btn[aria-expanded="true"] { background: var(--fill); }
-.spotify-logo { width: 20px; height: 20px; display: block; }
+.spotify-logo { width: 22px; height: 22px; display: block; }
+.jams-btn .jam-count:empty { display: none; }
 .jams-btn .jam-count:not(:empty) { position: absolute; top: -1px; right: -3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: #1ed760; color: #000; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
 .jams-panel { width: 300px; padding: 12px; }
 .jams-panel .jam-form button { display: inline-flex; align-items: center; }
