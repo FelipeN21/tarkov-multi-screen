@@ -10,7 +10,7 @@ import { cleanText } from './sanitize.js';
 
 const APP_ID = 'tela-compartilhar-tela-v1';
 // Aparece no rodapé, nos ajustes e no "Sobre": ajuda a saber se o navegador está com a versão nova.
-export const APP_VERSION = '2026.10.31.3';
+export const APP_VERSION = '2026.11.14.1';
 
 // STUN descobre o IP público. Se algum amigo não conseguir conectar (4G, rede de faculdade…),
 // adicione um servidor TURN aqui, por exemplo:
@@ -127,7 +127,7 @@ function connectRoom() {
     onJoinError: (err) => {
       // Os dois lados recebem esse erro: quem errou a senha e quem já estava na sala.
       if (/password/i.test(err.error)) {
-        showBanner(
+        notify(
           'Alguém tentou se conectar com uma senha diferente da sua. Se quem errou foi você, recarregue a página e confira a senha.',
           'OK',
           () => ($('#banner').hidden = true)
@@ -160,7 +160,7 @@ function rejoinRoom() {
   if (rejoining || !room) return;
   rejoining = true;
   renderPeople();
-  showBanner('Entrando de novo na sala para tentar conectar com todos…', null, null, 'info');
+  notify('Entrando de novo na sala para tentar conectar com todos…', null, null, 'info');
   enqueue(async () => {
     for (const id of [...people.keys()]) {
       if (id === myId) continue;
@@ -500,7 +500,7 @@ async function startShare() {
 
   const videoTrack = display.getVideoTracks()[0];
   if ($('#audio').checked && !display.getAudioTracks().length && videoTrack.getSettings().displaySurface === 'window') {
-    showBanner(
+    notify(
       'Este navegador não enviou o áudio da janela. Para ter áudio, compartilhe a tela inteira ou atualize o Chrome/Edge.',
       'OK',
       () => ($('#banner').hidden = true)
@@ -1164,6 +1164,26 @@ for (const b of document.querySelectorAll('.theme-toggle')) {
     save('theme', light ? 'light' : 'dark');
   });
 }
+
+// Avisos automáticos de problema (senha diferente, reconexão, áudio da janela). Vêm desativados;
+// respostas a cliques (link copiado, PiP indisponível) e erros que pedem ação aparecem sempre.
+let notifyOn = load('notify') === '1';
+function renderNotify() {
+  const b = $('#notifyBtn');
+  b.setAttribute('aria-pressed', String(notifyOn));
+  b.title = notifyOn ? 'Avisos de problema ativados (clique para desativar)' : 'Avisos de problema desativados (clique para ativar)';
+  b.setAttribute('aria-label', b.title);
+}
+function notify(...args) {
+  if (notifyOn) showBanner(...args);
+}
+renderNotify();
+$('#notifyBtn').addEventListener('click', () => {
+  notifyOn = !notifyOn;
+  save('notify', notifyOn ? '1' : '0');
+  renderNotify();
+  showBanner(notifyOn ? 'Avisos de problema ativados.' : 'Avisos de problema desativados.', null, null, 'ok');
+});
 
 // Grupo "Tarkov": clicar no nome recolhe ou mostra as ferramentas (a escolha fica salva).
 // A busca rápida (Ctrl+K) continua funcionando com o grupo recolhido.
