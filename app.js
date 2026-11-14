@@ -10,7 +10,7 @@ import { cleanText } from './sanitize.js';
 
 const APP_ID = 'tela-compartilhar-tela-v1';
 // Aparece no rodapé, nos ajustes e no "Sobre": ajuda a saber se o navegador está com a versão nova.
-export const APP_VERSION = '2026.11.14.1';
+export const APP_VERSION = '2026.11.14.2';
 
 // STUN descobre o IP público. Se algum amigo não conseguir conectar (4G, rede de faculdade…),
 // adicione um servidor TURN aqui, por exemplo:
@@ -133,7 +133,16 @@ function connectRoom() {
           () => ($('#banner').hidden = true)
         );
       } else {
-        showBanner('Erro ao entrar na sala: ' + err.error, 'Recarregar', () => location.reload());
+        // Ex.: "could not connect to peer … after exchanging SDP". Só a conexão com uma pessoa falhou
+        // (rede/NAT de um dos dois); a sala continua funcionando com os outros.
+        notify(
+          'Não deu para conectar direto com uma pessoa da sala (a rede de um dos dois bloqueia). Com os outros continua normal.',
+          'Tentar de novo',
+          () => {
+            $('#banner').hidden = true;
+            rejoinRoom();
+          }
+        );
       }
     },
   });
@@ -1165,8 +1174,8 @@ for (const b of document.querySelectorAll('.theme-toggle')) {
   });
 }
 
-// Avisos automáticos de problema (senha diferente, reconexão, áudio da janela). Vêm desativados;
-// respostas a cliques (link copiado, PiP indisponível) e erros que pedem ação aparecem sempre.
+// Avisos automáticos de problema (senha diferente, falha de conexão, reconexão, áudio da janela). Vêm desativados;
+// respostas a cliques (link copiado, PiP indisponível) aparecem sempre.
 let notifyOn = load('notify') === '1';
 function renderNotify() {
   const b = $('#notifyBtn');
