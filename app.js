@@ -10,7 +10,7 @@ import { cleanText } from './sanitize.js';
 
 const APP_ID = 'tela-compartilhar-tela-v1';
 // Aparece no rodapé, nos ajustes e no "Sobre": ajuda a saber se o navegador está com a versão nova.
-export const APP_VERSION = '2026.11.14.2';
+export const APP_VERSION = '2026.11.14.4';
 
 // STUN descobre o IP público. Se algum amigo não conseguir conectar (4G, rede de faculdade…),
 // adicione um servidor TURN aqui, por exemplo:
@@ -50,6 +50,7 @@ let room;
 let stateAction;
 let sigAction;
 let wishAction;
+let fcAction;
 const myId = selfId;
 let myName;
 const rtcConfig = RTC_CONFIG;
@@ -154,11 +155,95 @@ function connectRoom() {
   // Wishlist em um canal próprio (a lista pode ter dezenas de itens).
   wishAction = room.makeAction('wish');
   wishAction.onMessage = (data, { peerId }) => Array.isArray(data) && wishIn(data, peerId);
+  fcAction = room.makeAction('fc');
+  fcAction.onMessage = (data, { peerId }) => onFc(data, peerId);
   room.onPeerJoin = (peerId) => {
+    fcStop(peerId);
     sendState(peerId);
     sendMyWishlist(peerId);
   };
   room.onPeerLeave = (peerId) => enqueue(() => onPeerLeave(peerId));
+}
+
+// ---------- FC: conexão forçada pelo amigo em comum ----------
+// Quando eu e alguém da sala não nos conectamos, um amigo conectado aos dois repassa na hora a
+// sinalização do Trystero (oferta, resposta e candidatos, cifrados com a senha da sala), como se
+// fosse mais um relay. Assim dá para tentar várias vezes seguidas sem esperar o próximo anúncio
+// nos relays Nostr. O amigo só repassa: não consegue ler nem alterar o conteúdo.
+const FC_MAX_BYTES = 16_000;
+const FC_TRY_MS = 6000;
+const FC_TRIES = 5;
+const fcRunning = new Map(); // peerId -> { timer, tries }
+
+// No máximo `max` mensagens a cada 10 s por chave (protege contra alguém inundando o canal).
+function budget(max) {
+  const seen = new Map();
+  return (key) => {
+    const now = Date.now();
+    const list = (seen.get(key) || []).filter((t) => now - t < 10_000);
+    if (list.length >= max) return false;
+    list.push(now);
+    seen.set(key, list);
+    return true;
+  };
+}
+const fcForwardOk = budget(80);
+const fcReceiveOk = budget(80);
+
+// Alguém da sala (pela lista dos amigos) que eu ainda não alcancei.
+const knownInRoom = (id) => [...people.values()].some((p) => p.roster?.some(([rid]) => rid === id));
+const mutualFriend = (id) => [...people].find(([fid, p]) => fid !== myId && p.roster?.some(([rid]) => rid === id))?.[0];
+
+function onFc(data, senderId) {
+  if (!data || typeof data !== 'object' || typeof data.data !== 'string' || data.data.length > FC_MAX_BYTES) return;
+  if (typeof data.to === 'string') {
+    // Sou o amigo do meio: repasso para o destino, se ele estiver conectado comigo.
+    if (data.to === myId || data.to === senderId || !people.has(data.to) || !fcForwardOk(senderId)) return;
+    fcAction.send({ from: senderId, data: data.data }, { target: data.to }).catch(() => {});
+  } else if (typeof data.from === 'string') {
+    // Sou uma das pontas: entrego ao Trystero como se tivesse vindo de um relay.
+    const from = data.from;
+    if (from === myId || people.has(from) || !knownInRoom(from) || !fcReceiveOk(from)) return;
+    if (isAnnounce(data.data)) room.resetSignal?.(from); // a outra ponta começou uma tentativa nova
+    room.injectSignal?.(data.data, (_topic, msg) => fcSend(senderId, from, msg));
+  }
+}
+
+function fcSend(friendId, to, msg) {
+  if (typeof msg === 'string' && msg.length <= FC_MAX_BYTES) fcAction.send({ to, data: msg }, { target: friendId }).catch(() => {});
+}
+
+function isAnnounce(msg) {
+  try {
+    const m = JSON.parse(msg);
+    return !m.offer && !m.answer && !m.candidate;
+  } catch {
+    return false;
+  }
+}
+
+function fcStart(peerId) {
+  if (fcRunning.has(peerId) || !room?.injectSignal) return;
+  const state = { timer: null, tries: 0 };
+  fcRunning.set(peerId, state);
+  const attempt = () => {
+    const friend = mutualFriend(peerId);
+    if (people.has(peerId) || !friend || state.tries >= FC_TRIES) return fcStop(peerId);
+    state.tries++;
+    room.resetSignal(peerId);
+    fcSend(friend, peerId, JSON.stringify({ peerId: myId }));
+    state.timer = setTimeout(attempt, FC_TRY_MS);
+  };
+  attempt();
+  renderPeople();
+}
+
+function fcStop(peerId) {
+  const state = fcRunning.get(peerId);
+  if (!state) return;
+  clearTimeout(state.timer);
+  fcRunning.delete(peerId);
+  renderPeople();
 }
 
 // "Tentar de novo": sai e entra na sala por baixo dos panos, sem recarregar a página. Nome, senha,
@@ -955,6 +1040,17 @@ function makeTile(id, label, withSound) {
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen());
   el.querySelector('[data-a="full"]').addEventListener('click', toggleFull);
   t.video.addEventListener('dblclick', toggleFull);
+  // Em tela cheia, nome, controles e métricas somem depois de um tempo sem mexer o mouse.
+  let idleTimer;
+  const wake = () => {
+    el.classList.remove('idle');
+    clearTimeout(idleTimer);
+    if (document.fullscreenElement !== el) return;
+    idleTimer = setTimeout(() => !el.querySelector('.tools:hover') && el.classList.add('idle'), 2500);
+  };
+  el.addEventListener('pointermove', wake);
+  el.addEventListener('pointerdown', wake);
+  el.addEventListener('fullscreenchange', wake);
   // O quadro acompanha a proporção da tela de quem transmite (ex.: ultrawide 21:9).
   const fitAspect = () => {
     const { videoWidth: w, videoHeight: h } = t.video;
@@ -1080,7 +1176,7 @@ function renderPeople() {
       if (rid !== myId && !people.has(rid) && !(left && Date.now() - left < 30000)) unreachable.set(rid, rname);
     }
   }
-  for (const [, name] of unreachable) {
+  for (const [rid, name] of unreachable) {
     const li = document.createElement('li');
     li.className = 'unreachable';
     const avatar = document.createElement('span');
@@ -1103,7 +1199,17 @@ function renderPeople() {
     retry.disabled = rejoining;
     retry.title = 'Sai e entra de novo na sala, sem recarregar a página, para tentar conectar com essa pessoa';
     retry.addEventListener('click', rejoinRoom);
-    li.append(avatar, who, retry);
+    const fc = document.createElement('button');
+    fc.type = 'button';
+    fc.className = 'retry fc';
+    const forcing = fcRunning.has(rid);
+    fc.textContent = forcing ? 'FC…' : 'FC';
+    fc.disabled = forcing || rejoining || !mutualFriend(rid);
+    fc.title = forcing
+      ? 'Forçando a conexão pelo amigo em comum…'
+      : 'Forçar conexão: tenta conectar agora com ' + name + ' usando um amigo conectado aos dois, sem sair da sala';
+    fc.addEventListener('click', () => fcStart(rid));
+    li.append(avatar, who, retry, fc);
     ul.append(li);
   }
   renderRoster(unreachable.size);
