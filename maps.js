@@ -40,11 +40,36 @@ function openPanel() {
     fit();
   }
 }
-const closePanel = () => closeDrawer($('#mapsPanel'), $('#mapsBtn'));
+const closePanel = () => {
+  if (document.fullscreenElement === viewer) document.exitFullscreen().catch(() => {});
+  closeDrawer($('#mapsPanel'), $('#mapsBtn'));
+};
 
 $('#mapsBtn').addEventListener('click', () => ($('#mapsPanel').hidden ? openPanel() : closePanel()));
 $('#mapsClose').addEventListener('click', closePanel);
-document.addEventListener('keydown', (e) => e.key === 'Escape' && !$('#mapsPanel').hidden && closePanel());
+document.addEventListener('keydown', (e) => {
+  if ($('#mapsPanel').hidden) return;
+  // Em tela cheia, o Esc só sai da tela cheia (o painel continua aberto).
+  if (e.key === 'Escape' && document.fullscreenElement !== viewer) closePanel();
+  const typing = e.target.closest?.('input, textarea, select, [contenteditable]');
+  if (e.key.toLowerCase() === 'f' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    toggleFull();
+  }
+});
+
+// ---------- tela cheia ----------
+// Só a área do mapa vai para a tela cheia; o zoom e o arrastar continuam iguais.
+function toggleFull() {
+  if (document.fullscreenElement === viewer) document.exitFullscreen().catch(() => {});
+  else viewer.requestFullscreen().catch(() => {});
+}
+$('#mapFull').addEventListener('click', toggleFull);
+viewer.addEventListener('fullscreenchange', () => {
+  const full = document.fullscreenElement === viewer;
+  $('#mapFull').title = full ? 'Sair da tela cheia (F ou Esc)' : 'Tela cheia (F)';
+  $('#mapFull').setAttribute('aria-label', full ? 'Sair da tela cheia' : 'Tela cheia');
+});
 
 // ---------- escolher o mapa ----------
 $('#mapList').replaceChildren(
@@ -60,6 +85,7 @@ $('#mapList').replaceChildren(
 
 function show(map) {
   current = map;
+  $('#mapTitle').textContent = map.name;
   renderBosses();
   try { localStorage.setItem('tela:map', map.key); } catch {}
   for (const b of $('#mapList').children) b.classList.toggle('on', b.dataset.key === map.key);

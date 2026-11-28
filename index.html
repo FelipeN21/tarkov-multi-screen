@@ -244,10 +244,12 @@
       <div id="mapViewer" class="map-viewer">
         <img id="mapImage" alt="Mapa" draggable="false" hidden>
         <p id="mapLoading" class="map-loading">Carregando o mapa…</p>
+        <p id="mapTitle" class="map-title"></p>
         <div class="map-zoom">
           <button id="mapZoomIn" type="button" title="Aproximar" aria-label="Aproximar"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M12 5v14M5 12h14'/></svg></button>
           <button id="mapZoomOut" type="button" title="Afastar" aria-label="Afastar"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M5 12h14'/></svg></button>
           <button id="mapFit" type="button" title="Mostrar o mapa inteiro" aria-label="Mostrar o mapa inteiro"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3'/></svg></button>
+          <button id="mapFull" type="button" title="Tela cheia (F)" aria-label="Tela cheia"><svg class="ic ic-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7'/></svg><svg class="ic ic-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d='M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7'/></svg></button>
         </div>
       </div>
       <p id="mapCredit" class="drawer-foot"></p>
@@ -336,6 +338,7 @@
       <li><span><kbd>Ctrl</kbd>+<kbd>K</kbd></span> Busca rápida de itens, tarefas, mapas e jogadores</li>
       <li><span><kbd>Esc</kbd></span> Fecha painéis e janelas</li>
       <li><span>Duplo clique</span> Tela cheia no vídeo · zoom no mapa</li>
+      <li><span><kbd>F</kbd></span> Mapa em tela cheia (com o painel de mapas aberto)</li>
     </ul>
     <h3>Créditos</h3>
     <ul class="credits">
